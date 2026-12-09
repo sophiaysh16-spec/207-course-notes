@@ -27,19 +27,77 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + getLoanPeriodWeeks() : int
+  + isOnLoan() : boolean
+  + borrow(member : Member) : Loan
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+abstract class LoanableItem {
+  - loanPeriodWeeks : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book
+class DVD
+class ReferenceOnlyItem
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class Member {
+  - memberNumber : String
+  - lateFee : Decimal
+  + logIn(memberNumber : String) : boolean
+  + borrow(item : Borrowable) : Loan
+  + placeHold(item : Borrowable) : Hold
+  + waiveLateFee() : void
+}
 
-' TODO: add the arrows between all of your types.
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Catalogue {
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+class Loan {
+  - dueDate : Date
+}
+
+class Hold
+
+Item <|-- LoanableItem
+Item <|-- ReferenceOnlyItem
+Borrowable <|.. LoanableItem
+LoanableItem <|-- Book
+LoanableItem <|-- DVD
+Catalogue "1" --> "0..*" Item : lists
+Librarian ..> Catalogue : adds items
+Librarian ..> Member : waives fees
+Member "1" -- "0..*" Loan : borrows through
+LoanableItem "1" --> "0..1" Loan : active loan
+Member "1" -- "0..*" Hold : requests
+LoanableItem "1" --> "0..*" Hold : pending holds
+
+note right of Book
+  Loan period: 3 weeks
+end note
+note right of DVD
+  Loan period: 1 week
+end note
+
+' Candidate classes: Item, Book, DVD, ReferenceOnlyItem, Member, Librarian,
+' Catalogue, Loan, and Hold. Title, catalogue number, member number, loan
+' period, and late fee are values stored on those classes.
+' Member and Librarian stay separate because no shared fields or operations
+' are specified for these roles.
+'
+' Scenario: Member logs in with a member number and identifies the item through
+' Catalogue. Member asks the Borrowable item to place a hold. The item checks
+' for an active Loan, creates a Hold linked to the Member, and keeps that Hold.
+' Keeping the active Loan with LoanableItem makes this check local. Catalogue
+' could track active loans centrally, which helps library-wide reporting but
+' makes the item consult the catalogue to decide whether to accept a hold.
 
 @enduml
